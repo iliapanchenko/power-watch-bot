@@ -18,6 +18,7 @@ import {
   overlapSeconds,
   parseAddress,
   pickStreet,
+  publishedDays,
   renderEmergency,
   renderSchedule,
   renderScheduleChange,
@@ -119,20 +120,38 @@ expect(
 );
 const day = { ...base, phase: 'day' };
 const evening = { ...base, phase: 'evening', text: 'E' };
-expect('23:45 → новий допис «на завтра» зі звуком', classifyChange(day, evening), 'new');
-expect('23:46 → уже надіслали, нічого', classifyChange(evening, { ...evening }), 'none');
+expect('23:45 → той самий допис тихо стає «на завтра»', classifyChange(day, evening), 'edit');
+expect('23:46 → нічого', classifyChange(evening, { ...evening }), 'none');
 expect(
-  'північ після вечірнього допису → тихо переписати «Завтра» на «Сьогодні»',
+  'північ → тихо переписати «Завтра» на «Сьогодні»',
   classifyChange(evening, { ...base, phase: 'day', days: { '2026-10-15': '-', '2026-10-16': '-' }, text: 'C' }),
   'edit'
 );
-expect('старий стан без позначки фази → о 23:45 новий допис', classifyChange(base, evening), 'new');
 expect('закріплене видалили руками → новий допис', classifyChange({ ...base, messageId: null }, base), 'new');
+
+const other = 'y'.repeat(17) + 'nnn' + 'y'.repeat(4);
+const withTomorrowPublished = { ...base, days: { '2026-10-14': code, '2026-10-15': other }, text: 'B' };
+expect('опублікували графік на завтра → новий допис зі звуком', classifyChange(base, withTomorrowPublished), 'new');
+expect('…і саме цей день — опублікований', publishedDays(base, withTomorrowPublished), ['2026-10-15']);
+expect(
+  'увечері після 23:45 опублікували → теж новий допис',
+  classifyChange({ ...evening }, { ...withTomorrowPublished, phase: 'evening' }),
+  'new'
+);
+expect(
+  'північ, а на новий день графік уже є → новий допис',
+  classifyChange(base, { ...base, days: { '2026-10-15': '-', '2026-10-16': other }, text: 'C' }),
+  'new'
+);
+expect(
+  'зранку опублікували сьогоднішній → новий допис',
+  classifyChange({ ...base, days: { '2026-10-15': '-', '2026-10-16': '-' } }, { ...base, days: { '2026-10-15': other, '2026-10-16': '-' }, text: 'C' }),
+  'new'
+);
 
 // --- окремі дописи про зміни -------------------------------------------------
 
 const daySnap = { today: '2026-10-14', tomorrow: '2026-10-15', phase: 'day' };
-const other = 'y'.repeat(17) + 'nnn' + 'y'.repeat(4);
 expect('перший показ → про зміни мовчимо', scheduleChanges(undefined, base, daySnap), []);
 expect('нічого не змінилось → мовчимо', scheduleChanges(base, { ...base }, daySnap), []);
 expect(
@@ -141,9 +160,9 @@ expect(
   [{ date: '2026-10-14', before: code, after: other }]
 );
 expect(
-  'опублікували графік на завтра',
+  'публікація — не «Було / Стало»: про неї новий закріплений',
   scheduleChanges(base, { ...base, days: { '2026-10-14': code, '2026-10-15': other } }, daySnap),
-  [{ date: '2026-10-15', before: '-', after: other }]
+  []
 );
 expect(
   'день зник із даних → це збій, не зміна',
@@ -178,11 +197,6 @@ expect(
   'зміну скасували',
   renderScheduleChange({ group: '4.1', date: '2026-10-14', when: 'сьогодні', before: code, after: code }).split('\n\n')[1],
   '↩️ Зміну скасовано, діє попередній графік'
-);
-expect(
-  'опубліковано графік на завтра',
-  renderScheduleChange({ group: '4.1', date: '2026-10-15', when: 'завтра', before: '-', after: 'y'.repeat(24) }),
-  '<b>📅 Опубліковано графік відключень на завтра, 15 жовтня</b>\nГрупа 4.1\n\n⚡ Відключень не заплановано'
 );
 
 // --- попередження -----------------------------------------------------------

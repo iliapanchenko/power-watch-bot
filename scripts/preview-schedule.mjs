@@ -108,6 +108,15 @@ globalThis.fetch = async (url, init) => {
     return { ok: true, json: async () => ({ result }) };
   }
 
+  // Доба починається з одним днем у даних: графік на завтра «публікуємо»
+  // самі о 20:00, навіть якщо ДТЕК уже встиг опублікувати справжній.
+  if (target.endsWith('/kyiv.json')) {
+    const data = await (await realFetch(url, init)).json();
+    const [first] = Object.keys(data.fact.data);
+    data.fact.data = { [first]: data.fact.data[first] };
+    return { ok: true, status: 200, json: async () => data, text: async () => JSON.stringify(data) };
+  }
+
   return realFetch(url, init);
 };
 
@@ -144,7 +153,7 @@ console.log('\n' + plain(lastSchedule()).replace(/^/gm, '  │ '));
 await step('16:10, наступна перевірка', at(16, 10));
 
 // Найближче справжнє відключення з живих даних — під нього й попередження.
-const upcoming = absoluteIntervals(world.schedules.kyiv.days, '4.1').find((i) => i.start > at(16, 10));
+const upcoming = absoluteIntervals(world.schedules.kyiv.days, '4.1').find((i) => i.start > at(16, 10) && i.start < at(19, 0));
 if (upcoming) {
   await step('за 25 хвилин до відключення', upcoming.start - 25 * 60000);
   await step('хвилиною пізніше, попередження вже було', upcoming.start - 24 * 60000);
@@ -212,9 +221,20 @@ live().days.push({
   groups: { '4.1': 'yyyyyyyynnnyyyyyyyyyyyyy' },
 });
 freeze(at(20, 0), 'EmergencyShutdowns');
-await step('20:00, з\'явився графік на завтра', at(20, 0));
-showChange();
+await step('20:00, з\'явився графік на завтра — новий закріплений замість «Опубліковано»', at(20, 0));
 console.log('\n' + plain(lastSchedule()).replace(/^/gm, '  │ '));
+
+// ДТЕК виправляє щойно опублікований графік: у закріпленому видно, окремого
+// «Було / Стало» не треба. А правка за пів години — уже окремим дописом.
+const tomorrowDay = () => live().days.find((day) => day.start === today + 24 * 3600 * 1000);
+tomorrowDay().groups['4.1'] = 'yyyyyyyynnnnyyyyyyyyyyyy';
+freeze(at(20, 5), 'EmergencyShutdowns');
+await step('20:05, ДТЕК виправив щойно опублікований — лише тихо переписати', at(20, 5));
+
+tomorrowDay().groups['4.1'] = 'yyyyyyyyynnnyyyyyyyyyyyy';
+freeze(at(20, 30), 'EmergencyShutdowns');
+await step('20:30, ще одна правка — вже «Було / Стало»', at(20, 30));
+showChange();
 
 freeze(at(22, 0), 'ScheduleApplies');
 await step('22:00, Yasno: екстрені відключення скасовано', at(22, 0));
@@ -223,11 +243,11 @@ freeze(at(23, 0), 'EmergencyShutdowns');
 await step('23:00, Yasno: екстрені відключення знову', at(23, 0));
 
 freeze(at(23, 45), 'EmergencyShutdowns');
-await step('23:45, графік на завтра', at(23, 45));
+await step('23:45, той самий допис тихо стає «на завтра»', at(23, 45));
 console.log('\n' + plain(lastSchedule()).replace(/^/gm, '  │ '));
 
 freeze(at(23, 50), 'EmergencyShutdowns');
-await step('23:50, вечірній допис уже був', at(23, 50));
+await step('23:50, нічого нового', at(23, 50));
 
 freeze(at(24, 1), 'EmergencyShutdowns');
 await step('00:01, настала північ', at(24, 1));
