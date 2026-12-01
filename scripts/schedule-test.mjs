@@ -21,6 +21,7 @@ import {
   publishedDays,
   renderEmergency,
   renderSchedule,
+  renderWarning,
   renderScheduleChange,
   scheduleChanges,
   scheduleSnapshot,
@@ -205,6 +206,16 @@ const intervals = [{ start: 100 * MIN, end: 200 * MIN }];
 expect('за 20 хв до відключення — пора', dueWarnings(intervals, [], 80 * MIN).length, 1);
 expect('за 40 хв — ще зарано', dueWarnings(intervals, [], 60 * MIN).length, 0);
 expect('вже попереджали — вдруге не треба', dueWarnings(intervals, [String(100 * MIN)], 80 * MIN).length, 0);
+
+const offAt = kyivLocalToMs(oct14, 22 * 60 + 30);
+const backAt = kyivLocalToMs(oct14, 24 * 60);
+expect(
+  'спіймали за 28 хв — однаково «через 30 хв»',
+  renderWarning(offAt, backAt, offAt - 28 * MIN - 10000).split('\n')[0],
+  '⏰ Через 30 хв, о 22:30, за графіком вимкнуть світло'
+);
+expect('за 31 хв — теж 30', renderWarning(offAt, backAt, offAt - 31 * MIN).startsWith('⏰ Через 30 хв'), true);
+expect('адресу вказали за 10 хв до відключення — чесні 10', renderWarning(offAt, backAt, offAt - 10 * MIN).startsWith('⏰ Через 10 хв'), true);
 expect('відключення вже почалось — не попереджаємо', dueWarnings(intervals, [], 110 * MIN).length, 0);
 
 // --- адреси -----------------------------------------------------------------

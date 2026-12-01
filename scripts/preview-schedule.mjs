@@ -122,6 +122,7 @@ globalThis.fetch = async (url, init) => {
 
 const { runSchedules } = await import('../lib/schedule-runner.js');
 const { kyivLocalToMs, absoluteIntervals } = await import('../lib/schedule.js');
+const { deviceKey } = await import('../lib/points.js');
 
 const plain = (html) => html.replace(/<\/?(b|i)>/g, '');
 const lastSchedule = () => chat.filter((m) => m.text.startsWith('<b>Графік')).at(-1).text;
@@ -231,10 +232,17 @@ tomorrowDay().groups['4.1'] = 'yyyyyyyynnnnyyyyyyyyyyyy';
 freeze(at(20, 5), 'EmergencyShutdowns');
 await step('20:05, ДТЕК виправив щойно опублікований — лише тихо переписати', at(20, 5));
 
+// Датчик у чаті показує, що світла вже нема (графік не виконали), — тоді
+// «через 30 хв вимкнуть» о 20:30 не надсилається.
+const sensor = { host: '10.0.0.1', port: 4700, name: 'Дім' };
+world.chats[0].devices = [sensor];
+world.status.devices[deviceKey(world.chats[0].id, sensor)] = { status: 'down' };
+
 tomorrowDay().groups['4.1'] = 'yyyyyyyyynnnyyyyyyyyyyyy';
 freeze(at(20, 30), 'EmergencyShutdowns');
-await step('20:30, ще одна правка — вже «Було / Стало»', at(20, 30));
+await step('20:30, ще одна правка — «Було / Стало»; світла й так нема — без «через 30 хв»', at(20, 30));
 showChange();
+world.chats[0].devices = [];
 
 freeze(at(22, 0), 'ScheduleApplies');
 await step('22:00, Yasno: екстрені відключення скасовано', at(22, 0));
