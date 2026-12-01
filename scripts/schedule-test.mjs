@@ -343,6 +343,13 @@ expect(
   '✅ Екстрені відключення скасовано\nВідключення відбуваються за графіком'
 );
 expect('текст про початок', renderEmergency('started', 'Києві').split('\n')[0], '🚨 У Києві почались екстрені відключення');
+expect(
+  'початок з оголошенням ДТЕК — цитатою під текстом',
+  renderEmergency('started', 'Києві', null, 0, 'Через атаку <на> енергооб’єкти').split('\n\n')[1],
+  '<blockquote>ДТЕК: Через атаку &lt;на&gt; енергооб’єкти</blockquote>'
+);
+expect('без оголошення — як раніше', renderEmergency('started', 'Києві').includes('blockquote'), false);
+expect('скасування оголошення не показує', renderEmergency('ended', 'Києві', null, 0, 'щось').includes('ДТЕК:'), false);
 
 const withEmergency = renderSchedule({ group: '4.1', snapshot, cache, emergency: true, now: at(16, 45) });
 expect('у закріпленому рядок про екстрені — одразу під заголовком', withEmergency.split('\n\n')[1], '🚨 Зараз діють екстрені відключення, графік може не виконуватись');
