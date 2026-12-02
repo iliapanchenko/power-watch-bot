@@ -5,6 +5,7 @@
  */
 import {
   absoluteIntervals,
+  attentionMeansEmergency,
   classifyChange,
   classifyOutage,
   dayIntervals,
@@ -425,6 +426,20 @@ expect('година «зараз» виділена', svg.includes('font-weight
 
 const png = await renderSchedulePng([{ label: 'Пн', code: 'yyyyyyyynnnfyyyyyyyyyyyy', nowMinute: 600 }]);
 expect('PNG малюється зі шрифтом із репозиторію', png.subarray(1, 4).toString(), 'PNG');
+
+// --- оголошення ДТЕК ------------------------------------------------------------
+
+expect(
+  'оголошення 2 грудня — екстрені',
+  attentionMeansEmergency(
+    'Через атаку на енергообʼєкти в столиці зафіксовано аварійні відключення світла, через це стабілізаційні графіки не діють.'
+  ),
+  true
+);
+expect('«екстрені відключення»', attentionMeansEmergency('У Києві застосовуються екстрені відключення'), true);
+expect('«графік не діє»', attentionMeansEmergency('Наразі графік не діє'), true);
+expect('звичайне оголошення — ні', attentionMeansEmergency('Відключення відбуваються за графіками стабілізаційних відключень'), false);
+expect('оголошення нема — ні', attentionMeansEmergency(null), false);
 
 console.log(failures === 0 ? '\nВсе зійшлось.' : `\nПровалів: ${failures}`);
 process.exit(failures === 0 ? 0 : 1);

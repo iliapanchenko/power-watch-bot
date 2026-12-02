@@ -114,6 +114,9 @@ globalThis.fetch = async (url, init) => {
     const data = await (await realFetch(url, init)).json();
     const [first] = Object.keys(data.fact.data);
     data.fact.data = { [first]: data.fact.data[first] };
+    // Режим екстрених у сценарії задає «Yasno» нижче, а не сьогоднішнє
+    // оголошення ДТЕК, яке могло б перекрити його на весь прогін.
+    data.attention = null;
     return { ok: true, status: 200, json: async () => data, text: async () => JSON.stringify(data) };
   }
 
