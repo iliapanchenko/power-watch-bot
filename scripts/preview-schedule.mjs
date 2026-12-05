@@ -147,7 +147,7 @@ async function step(label, now) {
 }
 
 const today = Number(Object.keys(JSON.parse(await (await realFetch(
-  'https://raw.githubusercontent.com/Baskerville42/outage-data-ua/main/data/kyiv.json'
+  'https://raw.githubusercontent.com/uapowerguardkit/outage-data-ua/main/data/kyiv.json'
 )).text()).fact.data)[0]) * 1000;
 const at = (h, m = 0) => kyivLocalToMs(today, h * 60 + m);
 
